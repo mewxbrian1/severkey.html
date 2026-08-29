@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ UCHIHA V4 - Server Key Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ============================================================
+           RESET & BASE
+        ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(ellipse at center, #0a0e1a 0%, #050810 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        /* ============================================================
+           CONTAINER
+        ============================================================ */
+        .key-manager {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ============================================================
+           HEADER
+        ============================================================ */
+        .km-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 32px;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 30px;
+        }
+
+        .km-header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .km-header-left .logo-icon {
+            font-size: 32px;
+            color: #4fc3f7;
+        }
+
+        .km-header-left h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4fc3f7, #00b4d8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .km-header-left .sub {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 300;
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .km-header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .km-stats {
+            display: flex;
+            gap: 20px;
+            margin-right: 16px;
+        }
+
+        .km-stat {
+            text-align: center;
+        }
+
+        .km-stat .num {
+            font-size: 20px;
+            font-weight: 700;
+            color: #4fc3f7;
+            display: block;
+        }
+
+        .km-stat .label {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .km-stat .num.active-keys {
+            color: #4ecdc4;
+        }
+
+        .km-stat .num.expired-keys {
+            color: #ff6b6b;
+        }
+
+        /* ============================================================
+           CREATE KEY SECTION
+        ============================================================ */
+        .create-key-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 28px 32px;
+            margin-bottom: 30px;
+        }
+
+        .create-key-section h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .create-key-form {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 6px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: rgba(79, 195, 247, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 30px rgba(79, 195, 247, 0.05);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .form-group select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .btn-create {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #0f3460, #1a4a7a);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(15, 52, 96, 0.4);
+            background: linear-gradient(135deg, #1a4a7a, #2a5a9a);
+        }
+
+        .btn-create:active {
+            transform: scale(0.97);
+        }
+
+        /* ============================================================
+           KEY LIST
+        ============================================================ */
+        .key-list-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 28px 32px;
+            overflow: hidden;
+        }
+
+        .key-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .key-list-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .key-list-header .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 0 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .key-list-header .search-box i {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .key-list-header .search-box input {
+            background: transparent;
+            border: none;
+            padding: 10px 0;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            outline: none;
+            width: 200px;
+        }
+
+        .key-list-header .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ============================================================
+           TABLE
+        ============================================================ */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        thead th {
+            text-align: left;
+            padding: 12px 8px;
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 500;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            transition: 0.2s;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tbody td {
+            padding: 14px 8px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .key-code {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #4fc3f7;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-badge.active {
+            background: rgba(78, 205, 196, 0.15);
+            color: #4ecdc4;
+        }
+
+        .status-badge.expired {
+            background: rgba(255, 107, 107, 0.15);
+            color: #ff6b6b;
+        }
+
+        .status-badge.used {
+            background: rgba(255, 217, 61, 0.15);
+            color: #ffd93d;
+        }
+
+        .status-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-badge.active .dot {
+            background: #4ecdc4;
+        }
+        .status-badge.expired .dot {
+            background: #ff6b6b;
+        }
+        .status-badge.used .dot {
+            background: #ffd93d;
+        }
+
+        .btn-action {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.5);
+            margin-right: 4px;
+        }
+
+        .btn-action:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .btn-action.delete:hover {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .btn-action.copy:hover {
+            background: rgba(79, 195, 247, 0.15);
+            color: #4fc3f7;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* ============================================================
+           TOAST NOTIFICATION
+        ============================================================ */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 14px 20px;
+            border-radius: 12px;
+            background: rgba(20, 20, 40, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+            animation: slideIn 0.4s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.success i {
+            color: #4ecdc4;
+        }
+        .toast.error i {
+            color: #ff6b6b;
+        }
+        .toast.info i {
+            color: #4fc3f7;
+        }
+
+        .toast .toast-close {
+            margin-left: auto;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: 0.3s;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .toast .toast-close:hover {
+            opacity: 1;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @media (max-width: 768px) {
+            .km-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+                padding: 20px;
+            }
+
+            .km-header-right {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .km-stats {
+                flex: 1;
+                justify-content: space-around;
+            }
+
+            .create-key-form {
+                flex-direction: column;
+            }
+
+            .form-group {
+                min-width: 100%;
+            }
+
+            .btn-create {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .key-list-section {
+                padding: 20px;
+            }
+
+            .key-list-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .key-list-header .search-box {
+                width: 100%;
+            }
+
+            .key-list-header .search-box input {
+                width: 100%;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            thead th,
+            tbody td {
+                padding: 10px 6px;
+            }
+
+            .toast {
+                min-width: unset;
+                width: calc(100vw - 40px);
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .km-header-left h1 {
+                font-size: 18px;
+            }
+
+            .km-stat .num {
+                font-size: 16px;
+            }
+
+            .km-stat .label {
+                font-size: 9px;
+            }
+
+            .create-key-section {
+                padding: 20px;
+            }
+
+            .key-list-section {
+                padding: 16px;
+            }
+
+            .btn-action {
+                padding: 4px 10px;
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="key-manager">
+        <!-- ===== HEADER ===== -->
+        <header class="km-header">
+            <div class="km-header-left">
+                <span class="logo-icon"><i class="fas fa-key"></i></span>
+                <div>
+                    <h1>UCHIHA V4 <span style="font-size:14px;font-weight:300;color:rgba(255,255,255,0.2);-webkit-text-fill-color:rgba(255,255,255,0.2);">· Server Key</span></h1>
+                    <span class="sub">Quản lý key truy cập hệ thống</span>
+                </div>
+            </div>
+            <div class="km-header-right">
+                <div class="km-stats">
+                    <div class="km-stat">
+                        <span class="num" id="totalKeys">0</span>
+                        <span class="label">Tổng</span>
+                    </div>
+                    <div class="km-stat">
+                        <span class="num active-keys" id="activeKeys">0</span>
+                        <span class="label">Đang hoạt động</span>
+                    </div>
+                    <div class="km-stat">
+                        <span class="num expired-keys" id="expiredKeys">0</span>
+                        <span class="label">Hết hạn</span>
+                    </div>
+                </div>
+                <button class="btn-create" style="padding:10px 20px;font-size:12px;" onclick="refreshData()">
+                    <i class="fas fa-sync"></i> Làm mới
+                </button>
+            </div>
+        </header>
+
+        <!-- ===== CREATE KEY ===== -->
+        <section class="create-key-section">
+            <h2><i class="fas fa-plus-circle" style="color:#4fc3f7;margin-right:8px;"></i> Tạo key mới</h2>
+            <div class="create-key-form">
+                <div class="form-group">
+                    <label>Thời hạn</label>
+                    <select id="keyExpiry">
+                        <option value="1">1 ngày</option>
+                        <option value="3">3 ngày</option>
+                        <option value="7" selected>7 ngày</option>
+                        <option value="14">14 ngày</option>
+                        <option value="30">30 ngày</option>
+                        <option value="60">60 ngày</option>
+                        <option value="90">90 ngày</option>
+                        <option value="365">365 ngày</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Số lượng</label>
+                    <input type="number" id="keyCount" value="1" min="1" max="20">
+                </div>
+                <button class="btn-create" onclick="generateKeys()">
+                    <i class="fas fa-key"></i> Tạo key
+                </button>
+            </div>
+        </section>
+
+        <!-- ===== KEY LIST ===== -->
+        <section class="key-list-section">
+            <div class="key-list-header">
+                <h2><i class="fas fa-list" style="color:#4fc3f7;margin-right:8px;"></i> Danh sách key</h2>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchKey" placeholder="Tìm kiếm key..." oninput="renderTable()">
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Key</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                            <th>Hết hạn</th>
+                            <th style="text-align:center;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keyTableBody">
+                        <!-- Render by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <i class="fas fa-inbox"></i>
+                <p>Chưa có key nào. Hãy tạo key mới!</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        //  DATA LAYER
+        // ============================================================
+        let keysData = [];
+
+        // Load từ localStorage
+        function loadData() {
+            try {
+                const stored = localStorage.getItem('uchiha_keys');
+                if (stored) {
+                    keysData = JSON.parse(stored);
+                    // Kiểm tra key hết hạn
+                    const now = Date.now();
+                    keysData = keysData.map(k => {
+                        if (k.status === 'active' && k.expiry < now) {
+                            k.status = 'expired';
+                        }
+                        return k;
+                    });
+                    saveData();
+                } else {
+                    // Dữ liệu mẫu
+                    keysData = [
+                        {
+                            id: 1,
+                            key: 'UCHIHA-V4-A7F9K2D1',
+                            status: 'active',
+                            createdAt: Date.now() - 86400000 * 2,
+                            expiry: Date.now() + 86400000 * 5
+                        },
+                        {
+                            id: 2,
+                            key: 'UCHIHA-V4-B8G3L4M5',
+                            status: 'used',
+                            createdAt: Date.now() - 86400000 * 10,
+                            expiry: Date.now() + 86400000 * 20
+                        },
+                        {
+                            id: 3,
+                            key: 'UCHIHA-V4-C9H4N6P7',
+                            status: 'expired',
+                            createdAt: Date.now() - 86400000 * 40,
+                            expiry: Date.now() - 86400000 * 5
+                        }
+                    ];
+                    saveData();
+                }
+            } catch (e) {
+                keysData = [];
+            }
+            updateStats();
+        }
+
+        function saveData() {
+            localStorage.setItem('uchiha_keys', JSON.stringify(keysData));
+            updateStats();
+        }
+
+        // ============================================================
+        //  GENERATE KEY
+        // ============================================================
+        function generateKey() {
+            const prefix = 'UCHIHA-V4';
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let random = '';
+            for (let i = 0; i < 8; i++) {
+                random += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return `${prefix}-${random}`;
+        }
+
+        function generateKeys() {
+            const count = parseInt(document.getElementById('keyCount').value) || 1;
+            const days = parseInt(document.getElementById('keyExpiry').value) || 7;
+            const now = Date.now();
+            const expiryMs = days * 86400000;
+
+            if (count < 1 || count > 20) {
+                showToast('Số lượng phải từ 1 đến 20', 'error');
+                return;
+            }
+
+            let created = 0;
+            for (let i = 0; i < count; i++) {
+                const newKey = {
+                    id: Date.now() + i + Math.random() * 1000,
+                    key: generateKey(),
+                    status: 'active',
+                    createdAt: now,
+                    expiry: now + expiryMs
+                };
+                keysData.unshift(newKey);
+                created++;
+            }
+
+            saveData();
+            renderTable();
+            showToast(`✅ Đã tạo thành công ${created} key!`, 'success');
+        }
+
+        // ============================================================
+        //  RENDER TABLE
+        // ============================================================
+        function renderTable() {
+            const tbody = document.getElementById('keyTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const searchTerm = document.getElementById('searchKey').value.toLowerCase().trim();
+
+            let filtered = keysData;
+            if (searchTerm) {
+                filtered = keysData.filter(k => k.key.toLowerCase().includes(searchTerm));
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            emptyState.style.display = 'none';
+
+            tbody.innerHTML = filtered.map((k, index) => {
+                const statusMap = {
+                    active: '<span class="status-badge active"><span class="dot"></span>Hoạt động</span>',
+                    used: '<span class="status-badge used"><span class="dot"></span>Đã sử dụng</span>',
+                    expired: '<span class="status-badge expired"><span class="dot"></span>Hết hạn</span>'
+                };
+
+                const createdAt = new Date(k.createdAt).toLocaleString('vi-VN');
+                const expiryDate = new Date(k.expiry).toLocaleString('vi-VN');
+                const isExpired = k.expiry < Date.now();
+
+                return `
+                    <tr>
+                        <td style="color:rgba(255,255,255,0.2);">${index + 1}</td>
+                        <td><span class="key-code">${k.key}</span></td>
+                        <td>${statusMap[k.status] || statusMap.expired}</td>
+                        <td style="font-size:12px;color:rgba(255,255,255,0.4);">${createdAt}</td>
+                        <td style="font-size:12px;color:${isExpired ? '#ff6b6b' : 'rgba(255,255,255,0.4)'};">${expiryDate}</td>
+                        <td style="text-align:center;">
+                            <button class="btn-action copy" onclick="copyKey('${k.key}')" title="Sao chép">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button class="btn-action delete" onclick="deleteKey(${k.id})" title="Xóa">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ============================================================
+        //  ACTIONS
+        // ============================================================
+        function copyKey(key) {
+            navigator.clipboard.writeText(key).then(() => {
+                showToast('📋 Đã sao chép key: ' + key, 'success');
+            }).catch(() => {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = key;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('📋 Đã sao chép key: ' + key, 'success');
+            });
+        }
+
+        function deleteKey(id) {
+            if (!confirm('Bạn có chắc muốn xóa key này?')) return;
+            keysData = keysData.filter(k => k.id !== id);
+            saveData();
+            renderTable();
+            showToast('🗑️ Đã xóa key thành công', 'info');
+        }
+
+        function refreshData() {
+            loadData();
+            renderTable();
+            showToast('🔄 Đã làm mới dữ liệu', 'info');
+        }
+
+        // ============================================================
+        //  UPDATE STATS
+        // ============================================================
+        function updateStats() {
+            const total = keysData.length;
+            const active = keysData.filter(k => k.status === 'active').length;
+            const expired = keysData.filter(k => k.status === 'expired').length;
+
+            document.getElementById('totalKeys').textContent = total;
+            document.getElementById('activeKeys').textContent = active;
+            document.getElementById('expiredKeys').textContent = expired;
+        }
+
+        // ============================================================
+        //  TOAST NOTIFICATION
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <i class="fas ${icons[type] || icons.info}"></i>
+                <span>${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+
+            container.appendChild(toast);
+
+            // Tự động xóa sau 4s
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(40px)';
+                    setTimeout(() => toast.remove(), 400);
+                }
+            }, 4000);
+        }
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        loadData();
+        renderTable();
+
+        // Auto-refresh mỗi 60s
+        setInterval(() => {
+            loadData();
+            renderTable();
+        }, 60000);
+
+        // ============================================================
+        //  EXPOSE GLOBALLY (cho key.js)
+        // ============================================================
+        window.uchihaKeys = {
+            getAll: () => keysData,
+            getActive: () => keysData.filter(k => k.status === 'active'),
+            validate: (key) => {
+                const found = keysData.find(k => k.key === key);
+                if (!found) return { valid: false, reason: 'Key không tồn tại' };
+                if (found.status === 'used') return { valid: false, reason: 'Key đã được sử dụng' };
+                if (found.status === 'expired' || found.expiry < Date.now()) {
+                    found.status = 'expired';
+                    saveData();
+                    return { valid: false, reason: 'Key đã hết hạn' };
+                }
+                return { valid: true, data: found };
+            },
+            use: (key) => {
+                const found = keysData.find(k => k.key === key);
+                if (!found) return false;
+                if (found.status !== 'active' || found.expiry < Date.now()) return false;
+                found.status = 'used';
+                saveData();
+                renderTable();
+                return true;
+            },
+            generate: generateKeys,
+            refresh: refreshData
+        };
+
+        console.log('🔐 UCHIHA V4 - Server Key Manager đã sẵn sàng!');
+        console.log('📌 Sử dụng: window.uchihaKeys.validate("YOUR_KEY") để kiểm tra key');
+        console.log('📌 Sử dụng: window.uchihaKeys.use("YOUR_KEY") để sử dụng key');
+    </script>
+
+</body>
+</html>
